@@ -468,7 +468,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const nf=(n,d=0)=>Number(n).toLocaleString('pt-BR',{maximumFractionDigits:d});
 const allEx=()=>EX.concat((S.settings.custom||[]).map(c=>({t:'w',s:[],e:'Personalizado',...c,m:OLDM[c.m]||c.m})));
 const exBy=id=>allEx().find(e=>e.id===id)||{id,n:'Exercício removido',m:'corpo',s:[],t:'w',e:''};
-const routines=()=>S.routines||DEF_ROUT;
+const routines=()=>S.routines||[];
 const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isFinite(x)?x:0};
 const secOf=v=>{v=String(v??'').trim();if(!v)return 0;if(v.includes(':')){const p=v.split(':').map(Number);return p.reduce((a,b)=>a*60+(b||0),0)}return num(v)};
 const e1=(kg,r)=>kg>0&&r>0?kg*(1+r/30):0;
@@ -569,6 +569,7 @@ function vTreino(){
   <h2>Começar treino</h2>
   <button class="btn pri full" data-a="start-empty" style="margin-bottom:18px">Treino livre</button>
   <div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>Rotinas</h3><button class="btn" data-a="new-rout">Nova rotina</button></div>
+  ${rs.length?'':'<p class="mute" style="margin:6px 0 4px">Nenhuma rotina ainda. Toque em <b>Nova rotina</b> para montar a sua.</p>'}
   <div class="grid2">${rs.map(r=>`<div class="card rcard"><h3>${esc(r.name)}</h3><p>${r.ex.map(([id])=>esc(exBy(id).n)).join(', ')||'Sem exercícios'}</p><div class="row" style="margin-top:auto"><button class="btn pri" data-a="start-rout" data-id="${esc(r.id)}" style="flex:1">Começar</button><button class="btn" data-a="edit-rout" data-id="${esc(r.id)}">Editar</button></div></div>`).join('')}</div>
   <div class="card" style="margin-top:18px"><div class="row" style="justify-content:space-between"><div><b>Descanso entre séries</b><div class="small mute">Começa sozinho quando você marca uma série</div></div>
   <div class="step"><button data-a="rest-def" data-d="-15" aria-label="Menos 15 segundos">−</button><span>${clock(S.settings.rest)}</span><button data-a="rest-def" data-d="15" aria-label="Mais 15 segundos">+</button></div></div></div>`;
@@ -879,7 +880,13 @@ addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 try{const l=JSON.parse(localStorage.getItem(LS)||'null');if(l)S={...S,...l,measures:l.measures||[],photos:[],settings:{rest:90,custom:[],...(l.settings||{})}}}catch(e){}
 try{if(!S.photos.length)S.photos=JSON.parse(localStorage.getItem('ferro-photos')||'[]')}catch(e){}
 migrate();refreshSample();route();setSync('Conectando…');connect();
-if('serviceWorker' in navigator&&!window.claude&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&!window.claude&&location.protocol==='https:'){
+  navigator.serviceWorker.register('sw.js').then(g=>g.update()).catch(()=>{});
+  /* installed app: when a newer version is online, reload into it (not mid-workout input) */
+  const VER='2026-12-06b';
+  const chk=()=>fetch('version.json?'+Date.now(),{cache:'no-store'}).then(x=>x.json()).then(v=>{if(v.v&&v.v!==VER&&sessionStorage.getItem('ferro-rl')!==v.v){sessionStorage.setItem('ferro-rl',v.v);location.reload()}}).catch(()=>{});
+  chk();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});
+}
 }
 </script>
 </body>
